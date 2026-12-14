@@ -17,6 +17,8 @@ Doc.md
 Database/comparaisonBD.md
 ANALYSES.md
 .env
+.streamlit/secrets.toml
+.explication.txt
 
 # Folders
 bouched_rohne/
@@ -244,12 +246,3 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
-# Streamlit
-.streamlit/secrets.toml
-# folder 
-
-.venv/
-style/
-# Clés privées (Snowflake, etc.)
-.secrets/
-.explication.txt
