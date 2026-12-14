@@ -1,6 +1,7 @@
 
 ## Architecture de travail
 
+```
 rgpd/
 ├── donnees/
 │   ├── crm_clients.csv
@@ -24,3 +25,4 @@ rgpd/
 │
 ├── exploration_crm.ipynb
 └── README.md
+```
