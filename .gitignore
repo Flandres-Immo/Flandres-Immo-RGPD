@@ -18,11 +18,14 @@ Database/comparaisonBD.md
 ANALYSES.md
 .env
 .streamlit/secrets.toml
+.explication.txt
 
 # Folders
 S51_rgpd/modeles_rendu/
 Docs/
-Zip/
+S51_rgpd/
+DIV/
+ZIP/
 Images perso/
 notebook/
 .venv/
