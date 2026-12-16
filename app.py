@@ -1,10 +1,10 @@
-import logging
 
+import logging
+import sqlite3
+import socket
 import streamlit as st
 import pandas as pd
-import numpy as np
-import plotly.express as px
-import plotly.graph_objects as go
+from datetime import datetime
 from vues.page1 import afficher_synthese
 from vues.page2 import afficher_achat
 from vues.page3 import afficher_locatif
@@ -38,6 +38,48 @@ if not st.user.is_logged_in:
             st.write("Connectez-vous avec votre compte Google pour accéder aux indicateurs du marché immobilier résidentiel.")
             st.button("Se connecter avec Google", on_click=st.login, type="primary", width="stretch")
     st.stop()
+
+
+# ---------------------------------------------------------
+# CODE fourni dans le brief RGPD
+# ---------------------------------------------------------
+
+def journaliser(identifiant, succes):
+    '''
+        Journalise les tentatives de connexion dans la base de données SQLite.
+        Args:
+            identifiant (str): L'identifiant saisi par l'utilisateur.
+            succes (bool): Indique si la connexion a réussi.
+    '''
+    with sqlite3.connect("rgpd/SQL/franck_DB.db") as con:
+        con.execute(
+            "INSERT INTO connexions (id_evenement, horodatage, identifiant_saisi, adresse_ip, resultat, navigateur) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (f"APP{datetime.now():%Y%m%d%H%M%S%f}", 
+               datetime.now().isoformat(sep=" ", timespec="seconds"),
+               identifiant,
+               socket.gethostbyname(socket.gethostname()),
+               "succes" if succes else "echec",
+               "application"),
+        )
+
+
+# Journaliser la connexion une seule fois par session (RGPD, rgpd/journal.py)
+if not st.session_state.get("connexion_journalisee", False):
+    try:
+        with sqlite3.connect("rgpd/SQL/franck_DB.db") as con:
+            resultats = con.execute('SELECT * FROM utilisateurs;')
+            liste = [ligne[0] for ligne in resultats]
+            # Booléen qui détermine si l'utilisateur est autorisé à se connecter
+            b_authorisation = st.user.email in liste
+            if not b_authorisation:
+                st.error("Accès refusé : votre adresse e-mail n'est pas autorisée.")
+                st.logout()
+                st.stop()
+        journaliser(st.user.email, b_authorisation)
+    except:
+        journaliser(st.user.email, False)
+    st.session_state["connexion_journalisee"] = True
 
 
 # Charger le fichier CSS externe

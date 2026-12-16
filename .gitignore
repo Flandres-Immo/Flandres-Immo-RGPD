@@ -12,6 +12,7 @@ __pycache__/
 *.xlsx
 *.duckdb
 *.ipynb
+*.db
 .env
 brief.ipynb
 .streamlit/secrets.toml

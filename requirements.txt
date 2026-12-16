@@ -76,6 +76,7 @@ pydeck==0.9.1
 Pygments==2.21.0
 pyparsing==3.3.3
 python-dateutil==4.0.0
+python-dotenv==1.2.4
 python-multipart==0.0.34
 pytz==2026.6
 PyWavelets==1.10.0

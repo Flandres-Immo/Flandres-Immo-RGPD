@@ -1,7 +1,7 @@
 # 03 · Procédures de tri RGPD
 
-**Groupe :**
-**Membres :**
+**Groupe : Taima, Amaury, Hassan, Franck**<br>
+**Membres : Franck**<br>
 **À remplir : mercredi 16 (étape 11) et jeudi 17 (étapes 13 et 14)**
 
 > Remplissez dans l'ordre. Remplacez chaque `…` par votre réponse.
@@ -15,15 +15,15 @@
 
 ### P1 · Doublons
 
-**Codée par :** …
-- Ce que la procédure détecte : …
-- Critère utilisé pour dire « même personne » : …
-- Pourquoi pas le nom et le prénom : …
-- Quelle fiche on garde, et pourquoi : …
-- Règle appliquée : …
-- Justification RGPD : …
-- Automatique ou manuelle : …
-- Fréquence : …
+**Codée par :** Franck
+- Ce que la procédure détecte : `Les doublons dans la base clients`
+- Critère utilisé pour dire « même personne » : `adresse mail`
+- Pourquoi pas le nom et le prénom : `Parce qu'il peut y avoir des homonymes`
+- Quelle fiche on garde, et pourquoi : `On conserve la fiche ayant le nombre d'achats le plus important et en cas d'égalité la fiche ayant un "commentaire conseillé" renseigné et en cas d'égalité la fiche la plus récente`
+- Règle appliquée : `La règle appliquée ligne précédente`
+- Justification RGPD : `On ne conserve pas inutilement des données en double`
+- Automatique ou manuelle : `Automatique`
+- Fréquence : `Tous les jours`
 - Fonction du script : `p1_doublons`
 
 ### P2 · Minimisation
