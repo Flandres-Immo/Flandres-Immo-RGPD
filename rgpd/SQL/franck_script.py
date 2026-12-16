@@ -91,12 +91,13 @@ CSV_FILE_CONNEXIONS = os.path.join(os.getcwd(), "rgpd/donnees/journal_connexions
 
 if __name__ == "__main__":
 
-    try:
-        if os.path.exists(DB_PATH):
-            os.remove(DB_PATH)
+    if os.path.exists(DB_PATH):
+        os.remove(DB_PATH)
 
-        connexion = sqlite3.connect(DB_PATH)
-        cursor = connexion.cursor()
+    connexion = sqlite3.connect(DB_PATH)
+    cursor = connexion.cursor()
+
+    try:
 
         # Créer les tables çà partir du fichier SQL
         create_tables(connexion, cursor)

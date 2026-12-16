@@ -56,9 +56,7 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     email TEXT NOT NULL PRIMARY KEY,
 
     role_utilisateur TEXT NOT NULL
-        CHECK (role_utilisateur IN ('User', 'Manager', 'Admin')),
-
-    MdP TEXT NOT NULL
+        CHECK (role_utilisateur IN ('User', 'Manager', 'Admin'))
 );
 
 
