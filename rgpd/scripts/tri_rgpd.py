@@ -315,9 +315,58 @@ def p5_journal(con, ref):
     2. Repérer les saisies qui n'auraient jamais dû être enregistrées, et les masquer.
     3. Tracer les deux résultats séparément.
     """
-    # TODO
-    tracer(con, "P5 événements trop anciens supprimés", 0)
-    tracer(con, "P5 saisies masquées", 0)
+    limite = date_limite(ref, DUREE_JOURNAL_ANS)
+
+    if colonne_existe(con, "connexions", "identifiant_saisi"):
+        table_journal = "connexions"
+    elif colonne_existe(con, "journal_connexions", "identifiant_saisi"):
+        table_journal = "journal_connexions"
+    else:
+        raise ValueError(
+            "Table du journal introuvable : connexions ou journal_connexions"
+        )
+
+    nb_anciens = con.execute(
+        f"SELECT COUNT(*) FROM {table_journal} "
+        "WHERE horodatage < ?",
+        (limite,),
+    ).fetchone()[0]
+
+    if nb_anciens:
+        con.execute(
+            f"DELETE FROM {table_journal} WHERE horodatage < ?",
+            (limite,),
+        )
+
+    saisies = lire(
+        con,
+        f"SELECT id_evenement, identifiant_saisi "
+        f"FROM {table_journal}",
+    )
+
+    saisies_a_masquer = []
+    for id_evenement, identifiant in saisies.itertuples(index=False, name=None):
+        valeur = "" if pd.isna(identifiant) else str(identifiant).strip()
+
+        if not valeur or valeur == "[IDENTIFIANT_MASQUE]":
+            continue
+
+        if RE_EMAIL.fullmatch(valeur) is None:
+            saisies_a_masquer.append(("[IDENTIFIANT_MASQUE]", id_evenement))
+
+    if saisies_a_masquer:
+        con.executemany(
+            f"UPDATE {table_journal} SET identifiant_saisi = ? "
+            "WHERE id_evenement = ?",
+            saisies_a_masquer,
+        )
+
+    tracer(
+        con,
+        "P5 événements trop anciens supprimés",
+        nb_anciens,
+    )
+    tracer(con, "P5 saisies masquées", len(saisies_a_masquer))
 
 
 def p6_pseudonymisation(con, sel):
