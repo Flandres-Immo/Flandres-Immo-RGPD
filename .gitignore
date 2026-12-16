@@ -13,6 +13,13 @@ __pycache__/
 *.duckdb
 *.ipynb
 .env
+.streamlit/secrets.toml
+.explication.txt
+
+# Folders
+rgpd/modeles_rendu/
+Docs/
+S51_rgpd/
 brief.ipynb
 .streamlit/secrets.toml
 
@@ -242,3 +249,5 @@ tempCodeRunnerFile.py
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+
