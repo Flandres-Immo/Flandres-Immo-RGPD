@@ -34,11 +34,40 @@ DUREE_JOURNAL_ANS = 1   # journaux de connexion
 AGE_CONSENTEMENT = 15   # en dessous, le consentement seul n'est pas valable
 
 # Vos motifs et listes de mots (mercredi) : testez-les sur regex101 avant
-RE_EMAIL = re.compile(r"…")        # TODO
-RE_TEL = re.compile(r"…")          # TODO : tous les formats présents dans le fichier
-RE_IBAN = re.compile(r"…")         # TODO
-MOTS_SENSIBLES = []                # TODO : construits en lisant les commentaires
-MOTS_EXCESSIFS = []                # TODO
+RE_EMAIL = re.compile(
+    r"(?<![\w.+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}(?![A-Z0-9.-])",
+    re.IGNORECASE,
+)
+RE_TEL = re.compile(
+    r"(?<!\d)(?:\+33[ .-]?[1-9](?:[ .-]?\d{2}){4}|"
+    r"0[1-9](?:[ .-]?\d{2}){4})(?!\d)"
+)
+RE_IBAN = re.compile(
+    r"(?<![A-Z0-9])[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}(?![A-Z0-9])",
+    re.IGNORECASE,
+)
+MOTS_SENSIBLES = [
+    "diabétique",
+    "enceinte",
+    "arrêt maladie",
+    "malvoyante",
+    "chimiothérapie",
+    "délégué syndical",
+    "militant écologiste",
+    "pratiquant",
+    "shabbat",
+    "ramadan",
+]
+MOTS_EXCESSIFS = [
+    "énervant",
+    "pénible",
+    "mauvais payeur",
+    "se méfier",
+    "radin",
+    "ne vaut pas la peine",
+    "très désagréable",
+    "à éviter",
+]
 
 
 # =====================================================================
@@ -206,9 +235,40 @@ def p3_commentaires(con):
     4. Mettre à jour uniquement les lignes qui ont changé.
     5. Tracer les commentaires vidés et les commentaires masqués séparément.
     """
-    # TODO
-    tracer(con, "P3 commentaires vidés", 0)
-    tracer(con, "P3 commentaires masqués", 0)
+    commentaires = lire(
+        con,
+        "SELECT id_client, commentaire_conseiller FROM clients "
+        "WHERE commentaire_conseiller IS NOT NULL "
+        "AND TRIM(commentaire_conseiller) <> ''",
+    )
+    nb_vides = 0
+    nb_masques = 0
+    mots_a_supprimer = MOTS_SENSIBLES + MOTS_EXCESSIFS
+
+    for id_client, valeur in commentaires.itertuples(index=False, name=None):
+        commentaire = str(valeur)
+        commentaire_minuscule = commentaire.casefold()
+
+        if any(
+            mot.casefold() in commentaire_minuscule for mot in mots_a_supprimer
+        ):
+            commentaire_nettoye = ""
+            nb_vides += 1
+        else:
+            commentaire_nettoye = RE_IBAN.sub("[IBAN_REMPLACE]", commentaire)
+            commentaire_nettoye = RE_EMAIL.sub("[EMAIL_REMPLACE]", commentaire_nettoye)
+            commentaire_nettoye = RE_TEL.sub("[TEL_REMPLACE]", commentaire_nettoye)
+            if commentaire_nettoye != commentaire:
+                nb_masques += 1
+
+        if commentaire_nettoye != commentaire:
+            con.execute(
+                "UPDATE clients SET commentaire_conseiller = ? WHERE id_client = ?",
+                (commentaire_nettoye, id_client),
+            )
+
+    tracer(con, "P3 commentaires vidés", nb_vides)
+    tracer(con, "P3 commentaires masqués", nb_masques)
 
 
 def p4_inactifs(con, ref):
