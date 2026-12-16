@@ -280,8 +280,32 @@ def p4_inactifs(con, ref):
     4. Supprimer ces fiches de la table clients.
     5. tracer(...)
     """
-    # TODO
-    tracer(con, "P4 clients inactifs anonymisés", 0)
+    limite = date_limite(ref, DUREE_CLIENTS_ANS)
+    nb = con.execute(
+        "SELECT COUNT(*) FROM clients WHERE date_dernier_contact < ?",
+        (limite,),
+    ).fetchone()[0]
+
+    con.execute(
+        "CREATE TABLE IF NOT EXISTS clients_inactifs_anonymes ("
+        "tranche_age TEXT, nb_achats INTEGER, montant_total_eur REAL, "
+        "canal_acquisition TEXT)"
+    )
+
+    if nb:
+        con.execute(
+            "INSERT INTO clients_inactifs_anonymes "
+            "(tranche_age, nb_achats, montant_total_eur, canal_acquisition) "
+            "SELECT tranche_age, nb_achats, montant_total_eur, canal_acquisition "
+            "FROM clients WHERE date_dernier_contact < ?",
+            (limite,),
+        )
+        con.execute(
+            "DELETE FROM clients WHERE date_dernier_contact < ?",
+            (limite,),
+        )
+
+    tracer(con, "P4 clients inactifs anonymisés", nb)
 
 
 def p5_journal(con, ref):
