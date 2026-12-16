@@ -20,8 +20,11 @@ import os
 import re
 import sqlite3
 from datetime import date, datetime
+from dotenv import load_dotenv
 
 import pandas as pd
+
+load_dotenv()
 
 # =====================================================================
 # Règles de la PME (page 2 du brief) : à modifier ici seulement
@@ -91,8 +94,42 @@ def p1_doublons(con):
     4. Supprimer les autres fiches de la table clients.
     5. tracer(con, "P1 doublons supprimés", nombre)
     """
-    nb = 0
-    # TODO
+    clients = lire(
+        con,
+        "SELECT id_client, email, nb_achats, commentaire_conseiller, "
+        "date_dernier_contact FROM clients",
+    )
+    clients["_email_key"] = (
+        clients["email"].fillna("").astype(str).str.strip().str.casefold()
+    )
+    clients["_nb_achats"] = pd.to_numeric(clients["nb_achats"], errors="coerce").fillna(0)
+    clients["_commentaire_renseigne"] = (
+        clients["commentaire_conseiller"].fillna("").astype(str).str.strip().ne("")
+    )
+    clients["_date_dernier_contact"] = pd.to_datetime(
+        clients["date_dernier_contact"], errors="coerce"
+    )
+
+    classes = clients.sort_values(
+        [
+            "_email_key",
+            "_nb_achats",
+            "_commentaire_renseigne",
+            "_date_dernier_contact",
+            "id_client",
+        ],
+        ascending=[True, False, False, False, True],
+        na_position="last",
+        kind="mergesort",
+    )
+    doublons = classes.loc[
+        classes["_email_key"].ne("") & classes.duplicated("_email_key"),
+        "id_client",
+    ]
+
+    for id_client in doublons:
+        con.execute("DELETE FROM clients WHERE id_client = ?", (id_client,))
+    nb = len(doublons)
     tracer(con, "P1 doublons supprimés", nb)
 
 
@@ -109,9 +146,55 @@ def p2_minimisation(con, ref):
     if not colonne_existe(con, "clients", "date_naissance"):
         tracer(con, "P2 date de naissance déjà remplacée", 0)
         return
-    # TODO
-    tracer(con, "P2 dates de naissance remplacées", 0)
-    tracer(con, "P2 consentements invalides retirés", 0)
+
+    clients = lire(
+        con,
+        "SELECT id_client, date_naissance, consentement_newsletter FROM clients",
+    )
+    naissances = pd.to_datetime(clients["date_naissance"], errors="coerce")
+    age = (
+        ref.year
+        - naissances.dt.year
+        - (
+            (naissances.dt.month > ref.month)
+            | ((naissances.dt.month == ref.month) & (naissances.dt.day > ref.day))
+        )
+    )
+    tranches = pd.cut(
+        age,
+        bins=[0, 15, 18, 25, 35, 50, 65, 200],
+        labels=["0-14", "15-17", "18-24", "25-34", "35-49", "50-64", "65-199"],
+        right=False,
+    )
+
+    con.execute("ALTER TABLE clients ADD COLUMN tranche_age TEXT")
+    nb_tranches = 0
+    nb_consentements = 0
+    for id_client, tranche, age_client, consentement in zip(
+        clients["id_client"], tranches, age, clients["consentement_newsletter"]
+    ):
+        valeur_tranche = None if pd.isna(tranche) else str(tranche)
+        if valeur_tranche is not None:
+            con.execute(
+                "UPDATE clients SET tranche_age = ? WHERE id_client = ?",
+                (valeur_tranche, id_client),
+            )
+            nb_tranches += 1
+
+        if (
+            not pd.isna(age_client)
+            and age_client < AGE_CONSENTEMENT
+            and str(consentement).strip().lower() != "non"
+        ):
+            con.execute(
+                "UPDATE clients SET consentement_newsletter = ? WHERE id_client = ?",
+                ("non", id_client),
+            )
+            nb_consentements += 1
+
+    con.execute("ALTER TABLE clients DROP COLUMN date_naissance")
+    tracer(con, "P2 dates de naissance remplacées", nb_tranches)
+    tracer(con, "P2 consentements invalides retirés", nb_consentements)
 
 
 def p3_commentaires(con):
@@ -169,12 +252,16 @@ def p6_pseudonymisation(con, sel):
 # Exécution : déjà écrit
 # =====================================================================
 def main():
+    print("DATE", date.today())
     parser = argparse.ArgumentParser(description="Procédures de tri RGPD")
     parser.add_argument("--base", required=True, help="chemin de la base SQLite")
     parser.add_argument("--date", required=True, help="date de référence AAAA-MM-JJ")
     args = parser.parse_args()
 
-    sel = os.environ.get("SEL_PSEUDO")
+    # sel = os.environ.get("SEL_PSEUDO")
+    sel = os.getenv("SEL_PSEUDO")
+    print(f"SEL_PSEUDO: {sel}")
+
     if not sel:
         raise SystemExit("Secret SEL_PSEUDO absent de l'environnement : arrêt sans rien modifier.")
     ref = date.fromisoformat(args.date)
