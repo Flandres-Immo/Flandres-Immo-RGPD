@@ -7,15 +7,11 @@ __pycache__/
 *.so
 
 # Files
-appStreamlit.py
-Doc.md
 *.zip
 *.csv
 *.xlsx
 *.duckdb
 *.ipynb
-Database/comparaisonBD.md
-ANALYSES.md
 .env
 .streamlit/secrets.toml
 .explication.txt
@@ -24,11 +20,22 @@ ANALYSES.md
 rgpd/modeles_rendu/
 Docs/
 S51_rgpd/
+brief.ipynb
+.streamlit/secrets.toml
+
+# Folders
+clean_data/
+Data_clean/
+raw_data/
+Docs/
 DIV/
 ZIP/
 Images perso/
 notebook/
 .venv/
+style/
+.secrets/
+S51_rgpd/modeles_rendu/
 
 # Distribution / packaging
 .Python
