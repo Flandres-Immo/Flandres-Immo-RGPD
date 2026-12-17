@@ -210,11 +210,13 @@ def p2_minimisation(con, ref):
             )
             nb_tranches += 1
 
-        if (
+        consentement_vide = pd.isna(consentement) or str(consentement).strip() == ""
+        mineur_sans_consentement_non = (
             not pd.isna(age_client)
             and age_client < AGE_CONSENTEMENT
             and str(consentement).strip().lower() != "non"
-        ):
+        )
+        if consentement_vide or mineur_sans_consentement_non:
             con.execute(
                 "UPDATE clients SET consentement_newsletter = ? WHERE id_client = ?",
                 ("non", id_client),
@@ -377,8 +379,31 @@ def p6_pseudonymisation(con, sel):
     3. ecrire_table(con, df, "clients_analyse")
     4. tracer(...)
     """
-    # TODO
-    tracer(con, "P6 table clients_analyse recréée", 0)
+    df = lire(
+        con,
+        "SELECT email, tranche_age, nb_achats, montant_total_eur, "
+        "canal_acquisition, consentement_newsletter FROM clients",
+    )
+
+    def pseudonyme(email):
+        if pd.isna(email):
+            return None
+
+        email_normalise = str(email).strip().casefold()
+        if not email_normalise:
+            return None
+
+        return hmac.new(
+            str(sel).encode("utf-8"),
+            email_normalise.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()[:16]
+
+    df["email_pseudonyme"] = df["email"].map(pseudonyme)
+    df = df.drop(columns=["email"])
+
+    ecrire_table(con, df, "clients_analyse")
+    tracer(con, "P6 table clients_analyse recréée", len(df))
 
 
 # =====================================================================
