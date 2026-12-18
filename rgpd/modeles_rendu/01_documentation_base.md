@@ -77,7 +77,7 @@ Commande pour tout recréer depuis zéro : ```py rgpd/SQL/franck_script.py``` <b
 Contraintes posées (clé primaire, clé étrangère, NOT NULL, CHECK…) et pourquoi :
 - `PK table clients : id_client`<br>
 - `PK table connexions : id_evenement`<br>
-- `PK table utilisateurs : id_utilisateur`<br>
+- `PK table utilisateurs : email`<br>
 - `FK table connexions : identifiant_saisi`
 
 - `civilite TEXT NOT NULL CHECK (civilite IN ('Mme', 'M.'))` pour vérifier que "civilité" appartient à l'ENUM {Mme, M.}
@@ -297,7 +297,7 @@ Journalisation depuis l'application (étape 5)
 > Une fiche par transformation. Les transformations des procédures de tri (mercredi) vont dans le fichier 03.
 
 **Transformation 1 - Cellules vides**
-- Ce qui est fait : Chaque chaîne vide devient None en Python puis NULL dans SQLite.
+- Ce qui est fait : Chaque chaîne vide devient ```None``` en Python puis ```NULL``` dans SQLite.
 - Pourquoi : Distinguer une information absente d’une valeur renseignée. Un consentement absent ne vaut pas accord.
 - Exemple avant/après : Pour consentement_newsletter, une cellule vide du CSV devient NULL dans SQLite.
 - Colonnes concernées : Dans clients, date_dernier_achat (173), consentement_newsletter (136) et commentaire_conseiller (792).
@@ -316,15 +316,15 @@ Journalisation depuis l'application (étape 5)
 - Ce qui est fait : Le chargeur retient les 2 867 succès, extrait les adresses distinctes, les trie puis les numérote à partir de 1.
 - Pourquoi : Créer un compte par adresse ayant réussi à se connecter et reproduire les mêmes identifiants avec les mêmes fichiers.
 - Exemple avant/après : La première adresse dans l’ordre alphabétique des comptes retenus reçoit ```id_utilisateur = 1```, quel que soit son nombre de succès.
-- Colonnes concernées : ```journal_connexions.resultat``` et ```identifiant_saisi``` en entrée, ```utilisateurs.email``` et ```id_utilisateur``` en sortie.
+- Colonnes concernées : ```journal_connexions.resultat``` et ```identifiant_saisi``` en entrée, ```utilisateurs.email``` en sortie.
 - Nombre de lignes modifiées : 8 lignes créées dans utilisateurs. Les 3 272 événements sources sont conservés.
 - Où dans le code (fichier, fonction) : [Amaury_charger.py](https://github.com/Flandres-Immo/Flandres-Immo-RGPD/blob/amaury/rgpd/scripts/Amaury_charger.py), fonction ```charger()```.
 
 **Transformation 4 - Rattachement des tentatives**
-- CCe qui est fait : Le chargeur recherche l’identifiant saisi parmi les e-mails des comptes, même en cas d’échec. Il inscrit la clé trouvée ou ```NULL```.
+- Ce qui est fait : Le chargeur recherche l’identifiant saisi parmi les e-mails des comptes, même en cas d’échec. Il inscrit la clé trouvée ou ```NULL```.
 - Pourquoi : Relier les tentatives aux comptes connus tout en conservant les essais inconnus.
-- Exemple avant/après : Pour ```EVT00339```, l’identifiant admin ne correspond à aucun compte. L’événement est conservé avec ```id_utilisateur = NULL```.
-- Colonnes concernées : ```journal_connexions.identifiant_saisi```, ```utilisateurs.email```, ```utilisateurs.id_utilisateur``` et ```journal_connexions.id_utilisateur```.
+- Exemple avant/après : Pour ```EVT00339```, on rattache l’événement à l'identifiant saisi.
+- Colonnes concernées : ```journal_connexions.identifiant_saisi``` et ```utilisateurs.email```.
 - Nombre de lignes modifiées : 3 272 événements traités, dont 3 200 avec une clé renseignée et 72 avec NULL.
 - Où dans le code (fichier, fonction) : [Amaury_charger.py](https://github.com/Flandres-Immo/Flandres-Immo-RGPD/blob/amaury/rgpd/scripts/Amaury_charger.py), fonction ```charger()```.
 

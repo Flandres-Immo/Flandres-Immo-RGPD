@@ -15,7 +15,7 @@
 
 ### P1 · Doublons
 
-**Codée par :** Franck
+**Codée par :** Taima
 - Ce que la procédure détecte : `Les doublons dans la base clients`
 - Critère utilisé pour dire « même personne » : `adresse mail`
 - Pourquoi pas le nom et le prénom : `Parce qu'il peut y avoir des homonymes`
@@ -28,7 +28,7 @@
 
 ### P2 · Minimisation
 
-**Codée par :** Franck
+**Codée par :** Amaury
 - Ce que la procédure détecte : `Les dates de naissance`
 - Tranches d'âge choisies : `0-14, 15-17, 18-24, 25-34, 35-49, 50-64 et 65-199 ans`
 - Règle appliquée à la date de naissance : `Calculer l'âge à la date de référence, remplir tranche_age puis supprimer la colonne date_naissance.`
@@ -40,7 +40,7 @@
 
 ### P3 · Commentaires
 
-**Codée par :** Franck
+**Codée par :** Hassan
 - Ce qui est masqué (et le motif utilisé) : `Les IBAN, adresses e-mail et numéros de téléphone sont remplacés par [IBAN_REMPLACE], [EMAIL_REMPLACE] et [TEL_REMPLACE], détectés par des expressions régulières.`
 - Ce qui est supprimé (et la liste de mots utilisée) : `Le commentaire entier est vidé s'il contient un terme sensible (diabétique, enceinte, arrêt maladie, malvoyante, chimiothérapie, délégué syndical, militant écologiste, pratiquant, shabbat, ramadan) ou un jugement excessif (énervant, pénible, mauvais payeur, se méfier, radin, ne vaut pas la peine, très désagréable, à éviter).`
 - Pourquoi masquer dans un cas et supprimer dans l'autre : `On peut retirer une coordonnée ou un IBAN tout en gardant le reste du commentaire utile. Si le texte révèle une donnée sensible ou contient un jugement, le script vide le commentaire entier pour éviter d'en conserver une partie problématique.`
@@ -64,7 +64,7 @@
 
 ### P5 · Journal des connexions
 
-**Codée par :** Franck
+**Codée par :** Taima
 - Ce qui est supprimé : `Les événements dont horodatage est antérieur au 14/12/2025 (un an avant la date de référence du 14/12/2026).`
 - Ce qui est masqué, et comment vous le détectez : `Dans identifiant_saisi, toute valeur non vide qui ne correspond pas entièrement à une adresse e-mail est remplacée par [IDENTIFIANT_MASQUE].`
 - Ce qui est conservé malgré tout, et pourquoi (sécurité) : `Les événements récents gardent leurs autres champs (par exemple horodatage, résultat, navigateur et adresse IP si présente) pour permettre le suivi de la sécurité. Attention : les identifiants au format e-mail ne sont pas masqués par le script et restent des données personnelles.`
@@ -75,7 +75,7 @@
 
 ### P6 · Table d'analyse pseudonymisée
 
-**Codée par :** Franck
+**Codée par :** Amaury
 - Colonnes gardées : `email_pseudonyme, tranche_age, nb_achats, montant_total_eur, canal_acquisition et consentement_newsletter.`
 - Colonnes retirées : `La colonne email en clair est retirée après calcul du pseudonyme ; les autres données client non sélectionnées ne sont pas copiées dans cette table.`
 - Méthode de pseudonymisation : `Normaliser l'e-mail (espaces retirés, minuscules), calculer un HMAC-SHA256 avec le secret, puis ne conserver que les 16 premiers caractères hexadécimaux.`
