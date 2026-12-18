@@ -128,6 +128,7 @@ def p1_doublons(con):
         "SELECT id_client, email, nb_achats, commentaire_conseiller, "
         "date_dernier_contact FROM clients",
     )
+    print("Shape", clients.shape)
     clients["_email_key"] = (
         clients["email"].fillna("").astype(str).str.strip().str.casefold()
     )
@@ -418,7 +419,6 @@ def main():
 
     # sel = os.environ.get("SEL_PSEUDO")
     sel = os.getenv("SEL_PSEUDO")
-    print(f"SEL_PSEUDO: {sel}")
 
     if not sel:
         raise SystemExit("Secret SEL_PSEUDO absent de l'environnement : arrêt sans rien modifier.")

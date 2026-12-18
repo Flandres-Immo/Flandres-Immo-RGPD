@@ -123,38 +123,48 @@ Tri RGPD au 2026-12-17 sur rgpd/SQL/franck_DB.db
 
 Contrôle par procédure (avant → après, échantillon vérifié, faux positifs, oublis) :
 
-- **P1** · avant : … · après : … · échantillon : … · faux positifs : … · oublis : …
-- **P2** · avant : … · après : … · échantillon : … · faux positifs : … · oublis : …
-- **P3** · avant : … · après : … · échantillon : … · faux positifs : … · oublis : …
-- **P4** · avant : … · après : … · échantillon : … · faux positifs : … · oublis : …
-- **P5** · avant : … · après : … · échantillon : … · faux positifs : … · oublis : …
-- **P6** · lignes : … · vérification qu'aucune colonne identifiante ne reste : …
+- **P1** · avant : 1245 · après : 1200 · échantillon : 10 paires de fiches clients ont été contrôlées. La fiche conservée est celle qui possède le plus grand nombre d'achats. En cas d'égalité, on privilégie celle qui contient un commentaire conseiller renseigné. Si l'égalité persiste, on conserve celle dont la date de création est la plus récente. · faux positifs : 0 détecté dans l'échantillon. Les fiches conservées respectent les critères définis. · oublis : 0 détecté. Aucun doublon restant n'a été retrouvé après le traitement.
+- **P2** · avant : 1200 · après :1200 Consentements corrigés : 132. · échantillon : 10 consentements vides passés à « non » et 5 mineurs ayant initialement « oui » contrôlés. · faux positifs : aucun détecté dans les vérifications effectuées. · oublis : aucun détecté parmi les clients encore présents.
+- **P3** · avant : commentaires conseillers contenant des informations personnelles, sensibles ou des jugements.· après :54 commentaires vidés et 176 commentaires masqués. · échantillon : 10 commentaires vidés et 10 commentaires masqués. · faux positifs : aucun détecté dans les 20 exemples vérifiés. · oublis : aucun détecté par les expressions régulières utilisées.
+- **P4** · avant : 1 200 fiches clients après P1, P2 et P3. · après :842 fiches restantes.· échantillon : 10 client · faux positifs : 0 client inactif restant. · oublis : 0 client inactif restant.
+- **P5** · avant : 3 272 événements. · après : 1 312 événements.· échantillon : vérification de 10 événements masqués et 10 non masqués. · faux positifs : aucun détecté dans l'échantillon. · oublis : aucun détecté dans l'échantillon.
+- **P6** · lignes : 842 · vérification qu'aucune colonne identifiante ne reste : conforme. L'adresse e-mail a été remplacée par un pseudonyme calculé avec HMAC-SHA256 (email_pseudo). Les colonnes nom, prénom, téléphone et adresse sont absentes de la table d'analyse.
 
 Extrait de la table `journal_tri` après les deux passages :
 
 ```
-horodatage	procedure	lignes_modifiees
-0	2026-12-17T14:53:06	P1 doublons supprimés	45
-4	2026-12-17T14:53:06	P3 commentaires masqués	176
-8	2026-12-17T14:53:06	P6 table clients_analyse recréée	842
-3	2026-12-17T14:53:06	P3 commentaires vidés	54
-1	2026-12-17T14:53:06	P2 dates de naissance remplacées	1200
+	horodatage	procedure	lignes_modifiees
+0	2026-12-16T15:12:07	P1 doublons supprimés	0
+1	2026-12-16T15:13:55	P1 doublons supprimés	0
+2	2026-12-16T15:13:55	P2 dates de naissance remplacées	0
+3	2026-12-16T15:13:55	P2 consentements invalides retirés	0
+4	2026-12-16T15:13:55	P3 commentaires vidés	0
+221	2026-12-17T15:56:01	P3 commentaires masqués	0
+222	2026-12-17T15:56:01	P4 clients inactifs anonymisés	0
+223	2026-12-17T15:56:01	P5 événements trop anciens supprimés	0
+224	2026-12-17T15:56:01	P5 autres saisies masquées	0
 ```
 
 Ce que votre script ne détecte pas encore, et ce que vous proposez :
-- Dans les commentaires si des mots sensibles ou interdits sont écrits avec des fautes d'orthographe on ne les détecte pas
-- Dans les commentaires si des numéro de téléphone ou IBAN sont écrits à des formats inhabituels on ne les détectes pas
+Notre script permet de détecter et de traiter plusieurs données personnelles, mais certaines situations restent difficiles à identifier automatiquement.
+
+- Les variantes de numéros de téléphone : certains formats inhabituels peuvent ne pas être détectés par notre expression régulière. Nous proposons d'améliorer les règles de détection.
+- Les données sensibles dans les commentaires : certains mots ou expressions peuvent ne pas être présents dans notre liste de mots sensibles. Nous proposons d'enrichir cette liste et de vérifier régulièrement les commentaires.
+- Les informations personnelles indirectes : certaines informations peuvent permettre d'identifier une personne sans contenir directement son nom ou son adresse e-mail. Nous proposons de renforcer les contrôles.
+- Les nouvelles formes de saisies dans les journaux : notre procédure P5 repose sur des règles de détection qui peuvent ne pas reconnaître toutes les saisies non autorisées. Nous proposons de compléter ces règles et de contrôler régulièrement les résultats.
+
+Ces améliorations permettraient de rendre le traitement des données personnelles plus fiable et de limiter les risques d'oubli.
 
 ---
 
 <a id="planification"></a>
 ## 3. Planification (étape 14)
 
-- À chaque import de nouvelles données, on lance : `Rien du tout, nous passons par une tâche planifiée`
+- À chaque import de nouvelles données, on lance : On lance le script python `py rgpd/SQL/franck_script.py` permet d'importer les nouvelles données dans la base SQLite.
 - Chaque semaine / chaque mois, on lance : `Un script PowerShell qui exécute le script python suivant : `<br>
 `py rgpd/scripts/tri_rgpd.py --base rgpd/SQL/franck_DB.db --date "$(date +%Y-%m-%d)"`
-- Ce qui reste manuel, qui le fait, comment c'est validé : `...`
-- Qui est prévenu si le script échoue : `On pourrait envoyer un email à l'équipe de développeurs si le script est en échec`
-- Bonus · outil de planification utilisé et lien vers sa configuration : `On peut utiliser le planificateur de tâches Windows`
+- Ce qui reste manuel, qui le fait, comment c'est validé : `L'importation des nouvelles données et la vérification des résultats restent manuels.Responsable du projet contrôle les résultats dans la base DuckDB et consulte la table journal_tri pour vérifier l'exécution des procédures.`
+- Qui est prévenu si le script échoue : `En cas d'échec du script, un message d'erreur sera affiché dans le Planificateur de tâches Windows. On peut également mettre un système d'alerting dans le script tri_rgpd qui envoie un email à la personne responsable du script. La personne responsable devra alors relancer manuellement la tâche après avoir identifié et corrigé le problème.`
+- Bonus · outil de planification utilisé et lien vers sa configuration : `outil de planification utilisé et lien vers sa configuration : Outil utilisé : Planificateur de tâches Windows. Configuration : exécution automatique chaque lundi à 7 h du script rgpd/scripts/tri_rgpd.py`
 
 ![task_scheduler](../../Images/task_scheduler.png)
