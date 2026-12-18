@@ -1,9 +1,9 @@
 # 04 · Note de veille réglementaire
 
-**Groupe :**
-**Membres :**
-**À remplir : jeudi 17 après-midi (étape 15)**
-**Thématique : les règles de la PME sont-elles conformes, et où sont hébergées nos données ?**
+**Groupe : Taima, Amaury, Hassan, Franck**<br>
+**Membres : Franck**<br>
+**À remplir : jeudi 17 après-midi (étape 15)**<br>
+**Thématique : les règles de la PME sont-elles conformes, et où sont hébergées nos données ?**<br>
 
 > Cette note est lue par la direction. Phrases courtes, titres clairs, liens explicites.
 

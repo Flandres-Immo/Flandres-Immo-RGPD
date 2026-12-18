@@ -51,11 +51,11 @@ Lien vers le MPD mis à jour :<br>
 
 Entité CLIENT
 - Identifiant : `id_client`
-- Lien avec les tables de votre projet (oui/non, lequel, pourquoi) : `non car nous n'avons pas de clients dans notre projet`
+- Lien avec les tables de votre projet (oui/non, lequel, pourquoi) : `non nous ne faisons pas de liens entre la table clients et la table utilisateurs. Selon les problématiques métiers, les clients pourraient être liés (ou non) aux utilisateurs.`
 
 Entité UTILISATEUR
-- Identifiant : `id_utilisateur`
-- D'où viennent les utilisateurs : `Ce sont les comptes pouvant se connecter à notre application`
+- Identifiant : `email`
+- D'où viennent les utilisateurs : `Ce sont les comptes pouvant se connecter à notre application (la liste est déterminée par les responsables de l'application qui choisissent qui peut accéder à l'application, par exemple si les clients doivent avoir accès à l'application alors on demandera au SI d'ajouter les clients dans la table utilisateurs), dans notre cas nous avons mis les 4 développeurs du projet (Taima, Amaury, Hassan et Franck) ainsi que Guillaume.`
 
 Entité CONNEXION
 - Identifiant : `id_evenement`
@@ -296,16 +296,44 @@ Journalisation depuis l'application (étape 5)
 
 > Une fiche par transformation. Les transformations des procédures de tri (mercredi) vont dans le fichier 03.
 
-**Transformation 1**
-- Ce qui est fait : …
-- Pourquoi : …
-- Colonnes concernées : …
-- Nombre de lignes modifiées : …
-- Où dans le code (fichier, fonction) : …
+**Transformation 1 - Cellules vides**
+- Ce qui est fait : Chaque chaîne vide devient None en Python puis NULL dans SQLite.
+- Pourquoi : Distinguer une information absente d’une valeur renseignée. Un consentement absent ne vaut pas accord.
+- Exemple avant/après : Pour consentement_newsletter, une cellule vide du CSV devient NULL dans SQLite.
+- Colonnes concernées : Dans clients, date_dernier_achat (173), consentement_newsletter (136) et commentaire_conseiller (792).
+- Nombre de lignes modifiées : 907 fiches distinctes sur 1 245, soit 1 101 cellules. Plusieurs champs peuvent manquer sur une même fiche.
+- Où dans le code (fichier, fonction) : [Amaury_charger.py](https://github.com/Flandres-Immo/Flandres-Immo-RGPD/blob/amaury/rgpd/scripts/Amaury_charger.py), fonction lire().
 
-**Transformation 2**
-- Ce qui est fait : …
-- Pourquoi : …
-- Colonnes concernées : …
-- Nombre de lignes modifiées : …
-- Où dans le code (fichier, fonction) : …
+**Transformation 2 - Conversion numérique**
+- Ce qui est fait : SQLite convertit les chaînes du CSV en entiers pour les quantités et en nombres réels pour les montants à l’insertion.
+- Pourquoi : Permettre les calculs et contrôler le type et le signe des valeurs.
+- Exemple avant/après : Pour ```CLI00001```, les chaînes « 4 » et « 645.73 » deviennent respectivement l’entier ```4``` et le réel ```645.73```.
+- Colonnes concernées : ```clients.nb_achats``` et ```clients.montant_total_eur```.
+- Nombre de lignes modifiées : 1 245 fiches, soit 1 245 valeurs par colonne.
+- Où dans le code (fichier, fonction) : [Amaury_charger.py](https://github.com/Flandres-Immo/Flandres-Immo-RGPD/blob/amaury/rgpd/scripts/Amaury_charger.py), fonction charger(), avec les types définis dans [Amaury_creation.sql](https://github.com/Flandres-Immo/Flandres-Immo-RGPD/blob/amaury/rgpd/scripts/Amaury_creation.sql).
+
+**Transformation 3 - Création des comptes**
+- Ce qui est fait : Le chargeur retient les 2 867 succès, extrait les adresses distinctes, les trie puis les numérote à partir de 1.
+- Pourquoi : Créer un compte par adresse ayant réussi à se connecter et reproduire les mêmes identifiants avec les mêmes fichiers.
+- Exemple avant/après : La première adresse dans l’ordre alphabétique des comptes retenus reçoit ```id_utilisateur = 1```, quel que soit son nombre de succès.
+- Colonnes concernées : ```journal_connexions.resultat``` et ```identifiant_saisi``` en entrée, ```utilisateurs.email``` et ```id_utilisateur``` en sortie.
+- Nombre de lignes modifiées : 8 lignes créées dans utilisateurs. Les 3 272 événements sources sont conservés.
+- Où dans le code (fichier, fonction) : [Amaury_charger.py](https://github.com/Flandres-Immo/Flandres-Immo-RGPD/blob/amaury/rgpd/scripts/Amaury_charger.py), fonction ```charger()```.
+
+**Transformation 4 - Rattachement des tentatives**
+- CCe qui est fait : Le chargeur recherche l’identifiant saisi parmi les e-mails des comptes, même en cas d’échec. Il inscrit la clé trouvée ou ```NULL```.
+- Pourquoi : Relier les tentatives aux comptes connus tout en conservant les essais inconnus.
+- Exemple avant/après : Pour ```EVT00339```, l’identifiant admin ne correspond à aucun compte. L’événement est conservé avec ```id_utilisateur = NULL```.
+- Colonnes concernées : ```journal_connexions.identifiant_saisi```, ```utilisateurs.email```, ```utilisateurs.id_utilisateur``` et ```journal_connexions.id_utilisateur```.
+- Nombre de lignes modifiées : 3 272 événements traités, dont 3 200 avec une clé renseignée et 72 avec NULL.
+- Où dans le code (fichier, fonction) : [Amaury_charger.py](https://github.com/Flandres-Immo/Flandres-Immo-RGPD/blob/amaury/rgpd/scripts/Amaury_charger.py), fonction ```charger()```.
+
+## Données conservées en l’état à l’import
+- Codes postaux. Les 76 codes commençant par zéro ont déjà cinq chiffres dans le CSV. Le stockage en ```TEXT``` préserve ce zéro, par exemple 02100 pour ```CLI00021```.
+- Doublons et formats de saisie. Le chargeur conserve les fiches distinctes, la casse des noms et des e-mails ainsi que les séparateurs des téléphones. Ces valeurs permettent de comparer les fiches et de justifier les rapprochements lors de P1.
+- Consentement. Les 136 absences de réponse restent identifiables grâce à ```NULL```. La règle de la PME les traite comme un refus pour l’envoi de la newsletter, sans les confondre avec un refus explicite dans la base.
+- Commentaires. Le texte est conservé pour que P3 puisse repérer les mentions à examiner et mesurer les corrections.
+- Ancienneté. Les dates de dernier contact et les horodatages du journal sont repris sans filtrage. P4 et P5 pourront ainsi appliquer leurs durées de conservation respectives à la date de référence du 14 décembre 2026.
+
+## Masquage des mots de passe confié à P5
+Le chargeur ne masque rien : les 12 événements contenant un mot de passe saisi par erreur (ex. EVT00118) sont chargés tels quels. C'est la procédure P5 de tri_rgpd.py qui les détecte et les remplace par ```[masqué]```, ce qui permet de prouver son fonctionnement. Comme P5 supprime d'abord les événements de plus d'un an, elle ne masque que les saisies récentes. Le tri doit être lancé juste après chaque chargement, pour que les mots de passe ne restent pas en clair dans la base.

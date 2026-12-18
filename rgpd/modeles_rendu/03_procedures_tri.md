@@ -30,59 +30,59 @@
 
 **Codée par :** Franck
 - Ce que la procédure détecte : `Les dates de naissance`
-- Tranches d'âge choisies : ``
-- Règle appliquée à la date de naissance : ``
-- Règle appliquée aux consentements : ``
-- Justification RGPD : ``
-- Automatique ou manuelle : ``
-- Fréquence : ``
+- Tranches d'âge choisies : `0-14, 15-17, 18-24, 25-34, 35-49, 50-64 et 65-199 ans`
+- Règle appliquée à la date de naissance : `Calculer l'âge à la date de référence, remplir tranche_age puis supprimer la colonne date_naissance.`
+- Règle appliquée aux consentements : `Passer à « non » les consentements vides et ceux des moins de 15 ans qui ne sont pas déjà « non ».`
+- Justification RGPD : `Minimiser les données en ne gardant qu'une tranche d'âge utile aux analyses, et ne pas considérer comme valable le consentement newsletter d'un moins de 15 ans.`
+- Automatique ou manuelle : `Automatique`
+- Fréquence : `À chaque import de données et à chaque exécution du script de tri.`
 - Fonction du script : `p2_minimisation`
 
 ### P3 · Commentaires
 
-**Codée par :** …
-- Ce qui est masqué (et le motif utilisé) : …
-- Ce qui est supprimé (et la liste de mots utilisée) : …
-- Pourquoi masquer dans un cas et supprimer dans l'autre : …
-- Justification RGPD : …
-- Automatique ou manuelle : …
-- Fréquence : …
+**Codée par :** Franck
+- Ce qui est masqué (et le motif utilisé) : `Les IBAN, adresses e-mail et numéros de téléphone sont remplacés par [IBAN_REMPLACE], [EMAIL_REMPLACE] et [TEL_REMPLACE], détectés par des expressions régulières.`
+- Ce qui est supprimé (et la liste de mots utilisée) : `Le commentaire entier est vidé s'il contient un terme sensible (diabétique, enceinte, arrêt maladie, malvoyante, chimiothérapie, délégué syndical, militant écologiste, pratiquant, shabbat, ramadan) ou un jugement excessif (énervant, pénible, mauvais payeur, se méfier, radin, ne vaut pas la peine, très désagréable, à éviter).`
+- Pourquoi masquer dans un cas et supprimer dans l'autre : `On peut retirer une coordonnée ou un IBAN tout en gardant le reste du commentaire utile. Si le texte révèle une donnée sensible ou contient un jugement, le script vide le commentaire entier pour éviter d'en conserver une partie problématique.`
+- Justification RGPD : `Éviter de conserver dans les commentaires des données sensibles, des coordonnées en double, des données bancaires ou des jugements sur les personnes.`
+- Automatique ou manuelle : `Automatique ; les commentaires non détectés correctement doivent aussi être contrôlés manuellement.`
+- Fréquence : `À chaque import de données et à chaque exécution du script de tri.`
 - Fonction du script : `p3_commentaires`
 
 ### P4 · Clients et prospects inactifs
 
-**Codée par :** …
-- Colonne de date utilisée, et pourquoi celle-ci : …
-- Date limite calculée pour le 14/12/2026 : …
-- Ce qui est supprimé : …
-- Ce qui est conservé, sous quelle forme : …
-- Pourquoi ce qui est conservé est réellement anonyme : …
-- Justification RGPD : …
-- Automatique ou manuelle : …
-- Fréquence : …
+**Codée par :** Franck
+- Colonne de date utilisée, et pourquoi celle-ci : `date_dernier_contact, car la règle de la PME compte depuis le dernier contact émanant du client ou du prospect.`
+- Date limite calculée pour le 14/12/2026 : `14/12/2023 (3 ans avant la date de référence) ; le script supprime les lignes dont date_dernier_contact est antérieure à cette date.`
+- Ce qui est supprimé : `La fiche du client ou du prospect inactif dans la table clients, donc ses données identifiantes et les autres données de sa fiche.`
+- Ce qui est conservé, sous quelle forme : `Dans clients_inactifs_anonymes : tranche_age, nb_achats, montant_total_eur et canal_acquisition, sans nom, coordonnées ni identifiant client.`
+- Pourquoi ce qui est conservé est réellement anonyme : `Le script retire les identifiants directs, mais cela ne suffit pas à garantir l'anonymat : la combinaison de ces attributs ou un montant rare pourrait permettre une ré-identification. Il faut vérifier le risque de recoupement et agréger ou supprimer les valeurs trop rares si nécessaire.`
+- Justification RGPD : `Respecter la durée de conservation fixée à 3 ans après le dernier contact tout en préservant, si elles sont réellement anonymes, des statistiques globales.`
+- Automatique ou manuelle : `Automatique ; vérifier manuellement que les statistiques conservées ne permettent pas de ré-identifier une personne.`
+- Fréquence : `À chaque exécution du script de tri, avec la date de référence prévue.`
 - Fonction du script : `p4_inactifs`
 
 ### P5 · Journal des connexions
 
-**Codée par :** …
-- Ce qui est supprimé : …
-- Ce qui est masqué, et comment vous le détectez : …
-- Ce qui est conservé malgré tout, et pourquoi (sécurité) : …
-- Justification RGPD : …
-- Automatique ou manuelle : …
-- Fréquence : …
+**Codée par :** Franck
+- Ce qui est supprimé : `Les événements dont horodatage est antérieur au 14/12/2025 (un an avant la date de référence du 14/12/2026).`
+- Ce qui est masqué, et comment vous le détectez : `Dans identifiant_saisi, toute valeur non vide qui ne correspond pas entièrement à une adresse e-mail est remplacée par [IDENTIFIANT_MASQUE].`
+- Ce qui est conservé malgré tout, et pourquoi (sécurité) : `Les événements récents gardent leurs autres champs (par exemple horodatage, résultat, navigateur et adresse IP si présente) pour permettre le suivi de la sécurité. Attention : les identifiants au format e-mail ne sont pas masqués par le script et restent des données personnelles.`
+- Justification RGPD : `Limiter la conservation des journaux à un an et masquer les identifiants saisis qui ne sont pas des adresses e-mail, tout en conservant les éléments nécessaires à la sécurité.`
+- Automatique ou manuelle : `Automatique ; vérifier que la conservation des champs restants, notamment adresse IP et identifiant e-mail, est nécessaire et limitée.`
+- Fréquence : `À chaque exécution du script de tri, avec la date de référence prévue.`
 - Fonction du script : `p5_journal`
 
 ### P6 · Table d'analyse pseudonymisée
 
-**Codée par :** …
-- Colonnes gardées : …
-- Colonnes retirées : …
-- Méthode de pseudonymisation : …
-- Où est rangé le secret : …
-- Cette table est-elle anonyme ? Pourquoi : …
-- Quelle page de l'application lit cette table : …
-- Fréquence : …
+**Codée par :** Franck
+- Colonnes gardées : `email_pseudonyme, tranche_age, nb_achats, montant_total_eur, canal_acquisition et consentement_newsletter.`
+- Colonnes retirées : `La colonne email en clair est retirée après calcul du pseudonyme ; les autres données client non sélectionnées ne sont pas copiées dans cette table.`
+- Méthode de pseudonymisation : `Normaliser l'e-mail (espaces retirés, minuscules), calculer un HMAC-SHA256 avec le secret, puis ne conserver que les 16 premiers caractères hexadécimaux.`
+- Où est rangé le secret : `Dans la variable d'environnement SEL_PSEUDO ou un stockage de secrets prévu à cet effet (.env non versionné / st.secrets), jamais dans le dépôt Git.`
+- Cette table est-elle anonyme ? Pourquoi : `Non, elle est pseudonymisée : le secret permet de recalculer le pseudonyme d'un e-mail connu et de relier les lignes. Elle reste donc une donnée personnelle et doit avoir des accès restreints.`
+- Quelle page de l'application lit cette table : `Le script indique qu'elle est lue par l'application, mais ne précise pas quelle page ; identifier la page effectivement concernée dans l'application.`
+- Fréquence : `À chaque exécution du script de tri ; la table est recréée à partir des données clients.`
 - Fonction du script : `p6_pseudonymisation`
 
 ---
@@ -90,18 +90,35 @@
 <a id="preuves"></a>
 ## 2. Preuves (étape 13)
 
-Commande exécutée : …
+Commande exécutée : `py rgpd/scripts/tri_rgpd.py --base rgpd/SQL/franck_DB.db --date "$(date +%Y-%m-%d)"`
 
 Sortie du premier passage (copiez-la) :
 
 ```
-…
+Tri RGPD au 2026-12-17 sur rgpd/SQL/franck_DB.db
+  P1 doublons supprimés                                 45 ligne(s)
+  P2 dates de naissance remplacées                    1200 ligne(s)
+  P2 consentements invalides retirés                   132 ligne(s)
+  P3 commentaires vidés                                 54 ligne(s)
+  P3 commentaires masqués                              176 ligne(s)
+  P4 clients inactifs anonymisés                       358 ligne(s)
+  P5 événements trop anciens supprimés                1960 ligne(s)
+  P5 saisies masquées                                   24 ligne(s)
+  P6 table clients_analyse recréée                     842 ligne(s)
 ```
 
 Sortie du second passage (copiez-la) :
 
 ```
-…
+Tri RGPD au 2026-12-17 sur rgpd/SQL/franck_DB.db
+  P1 doublons supprimés                                  0 ligne(s)
+  P2 date de naissance déjà remplacée                    0 ligne(s)
+  P3 commentaires vidés                                  0 ligne(s)
+  P3 commentaires masqués                                0 ligne(s)
+  P4 clients inactifs anonymisés                         0 ligne(s)
+  P5 événements trop anciens supprimés                   0 ligne(s)
+  P5 saisies masquées                                    0 ligne(s)
+  P6 table clients_analyse recréée                     842 ligne(s)
 ```
 
 Contrôle par procédure (avant → après, échantillon vérifié, faux positifs, oublis) :
@@ -116,19 +133,28 @@ Contrôle par procédure (avant → après, échantillon vérifié, faux positif
 Extrait de la table `journal_tri` après les deux passages :
 
 ```
-…
+horodatage	procedure	lignes_modifiees
+0	2026-12-17T14:53:06	P1 doublons supprimés	45
+4	2026-12-17T14:53:06	P3 commentaires masqués	176
+8	2026-12-17T14:53:06	P6 table clients_analyse recréée	842
+3	2026-12-17T14:53:06	P3 commentaires vidés	54
+1	2026-12-17T14:53:06	P2 dates de naissance remplacées	1200
 ```
 
 Ce que votre script ne détecte pas encore, et ce que vous proposez :
-- …
+- Dans les commentaires si des mots sensibles ou interdits sont écrits avec des fautes d'orthographe on ne les détecte pas
+- Dans les commentaires si des numéro de téléphone ou IBAN sont écrits à des formats inhabituels on ne les détectes pas
 
 ---
 
 <a id="planification"></a>
 ## 3. Planification (étape 14)
 
-- À chaque import de nouvelles données, on lance : …
-- Chaque semaine / chaque mois, on lance : …
-- Ce qui reste manuel, qui le fait, comment c'est validé : …
-- Qui est prévenu si le script échoue : …
-- Bonus · outil de planification utilisé et lien vers sa configuration : …
+- À chaque import de nouvelles données, on lance : `Rien du tout, nous passons par une tâche planifiée`
+- Chaque semaine / chaque mois, on lance : `Un script PowerShell qui exécute le script python suivant : `<br>
+`py rgpd/scripts/tri_rgpd.py --base rgpd/SQL/franck_DB.db --date "$(date +%Y-%m-%d)"`
+- Ce qui reste manuel, qui le fait, comment c'est validé : `...`
+- Qui est prévenu si le script échoue : `On pourrait envoyer un email à l'équipe de développeurs si le script est en échec`
+- Bonus · outil de planification utilisé et lien vers sa configuration : `On peut utiliser le planificateur de tâches Windows`
+
+![task_scheduler](../../Images/task_scheduler.png)
