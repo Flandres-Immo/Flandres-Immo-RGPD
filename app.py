@@ -11,6 +11,8 @@ from vues.page3 import afficher_locatif
 from vues.page4 import afficher_revenus
 from vues.accueil import decrire_erreur
 from streamlit_extras.stylable_container import stylable_container
+from rgpd.journal import est_autorise, journaliser
+from vues.clients import afficher_clients
 
 
 # ---------------------------------------------------------
@@ -38,6 +40,26 @@ if not st.user.is_logged_in:
             st.write("Connectez-vous avec votre compte Google pour accéder aux indicateurs du marché immobilier résidentiel.")
             st.button("Se connecter avec Google", on_click=st.login, type="primary", width="stretch")
     st.stop()
+
+# ---------------------------------------------------------
+# HABILITATION : seuls les comptes de la table utilisateurs entrent
+# ---------------------------------------------------------
+if not est_autorise(st.user.email):
+    # Tracer le refus une seule fois par session (Streamlit relance le script à chaque clic)
+    if not st.session_state.get("refus_journalise", False):
+        journaliser(st.user.email, False)
+        st.session_state["refus_journalise"] = True
+    _, center_col, _ = st.columns((1, 1.2, 1))
+    with center_col:
+        st.error(f"Vous n'êtes pas habilité à accéder à cette application ({st.user.email}).")
+        st.caption("Contactez l'administrateur pour demander un accès.")
+        st.button("Se déconnecter", on_click=st.logout, width="stretch")
+    st.stop()
+
+# Journaliser la connexion une seule fois par session (RGPD, rgpd/journal.py)
+if not st.session_state.get("connexion_journalisee", False):
+    journaliser(st.user.email, True)
+    st.session_state["connexion_journalisee"] = True
 
 
 # Charger le fichier CSS externe
@@ -259,7 +281,8 @@ page1, page2, page3, page4 = st.tabs([
     "📊 Synthèse & Perspectives",
     "🔍 Focus sur les villes",
     "💰 Locatif & Rentabilité",
-    "📈 Corrélations & Taux d'emprunt"
+    "📈 Corrélations & Taux d'emprunt",
+    "👥 Clients"
 ])
 # page1, page2, page3, page4 = st.tabs([
 #     "📊 Synthèse & Perspectives",
@@ -301,4 +324,7 @@ with page4:
         ville_selectionnee=None if selected_city in city_options[:2] else selected_city,
         type_bien=prop_type,
     )
+
+with page_clients:
+    afficher_page("Clients", afficher_clients)
 
